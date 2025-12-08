@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "eagle.fullname" . }}-config
+  namespace: {{ .Values.namespace.name | default .Release.Namespace }}
+  labels:
+    {{- include "eagle.labels" . | nindent 4 }}
+{{- if .Values.configmap.immutable }}
+immutable: true
+{{- end }}
+data:
+  LOG_LEVEL: {{ .Values.configmap.data.LOG_LEVEL | default "info" | quote }}
+  config.yaml: |
+    server:
+      port: {{ .Values.configmap.data.serverPort | default 8080 }}
+      host: 0.0.0.0

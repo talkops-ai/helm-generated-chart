@@ -1,0 +1,18 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ include "eagle.fullname" . }}
+  namespace: {{ .Values.namespace.name | default .Release.Namespace }}
+  labels:
+    {{- include "eagle.labels" . | nindent 4 }}
+spec:
+  entryPoints:
+  - web
+  routes:
+  - match: Host(`talkops.ai`)
+    kind: Rule
+    priority: 10
+    services:
+    - name: {{ include "eagle.fullname" . }}
+      port: {{ .Values.service.port }}
+      weight: 1
