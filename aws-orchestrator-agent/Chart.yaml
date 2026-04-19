@@ -1,0 +1,6 @@
+apiVersion: v2
+name: aws-orchestrator-agent
+description: A Bitnami-standard Helm chart for aws-orchestrator-agent (api_service, python)
+type: application
+version: 0.1.0
+appVersion: "0.2.0"

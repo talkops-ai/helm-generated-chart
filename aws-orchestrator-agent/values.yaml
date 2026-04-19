@@ -1,0 +1,100 @@
+# =============================================================================
+# CORE CONFIGURATION
+# =============================================================================
+
+replicaCount: 1
+
+image:
+  repository: talkopsai/aws-orchestrator-agent
+  pullPolicy: IfNotPresent
+  tag: "0.2.0"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# =============================================================================
+# SERVICE ACCOUNT
+# =============================================================================
+
+serviceAccount:
+  create: true
+  automountServiceAccountToken: false
+  annotations: {}
+  name: ""
+
+# =============================================================================
+# SECURITY CONTEXT
+# =============================================================================
+
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  readOnlyRootFilesystem: false
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+# =============================================================================
+# SERVICE
+# =============================================================================
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+  protocol: HTTP
+
+# =============================================================================
+# INGRESS
+# =============================================================================
+
+ingress:
+  enabled: true
+  entryPoints:
+    - web
+    - websecure
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: "talkops-ratelimit@kubernetescrd, talkops-cors@kubernetescrd"
+  hosts:
+    - host: api.talkops.ai
+      path: /
+  middlewares: []
+  sticky: false
+  tls:
+    secretName: api-talkops-ai-tls
+
+# =============================================================================
+# HEALTH PROBES
+# =============================================================================
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 20
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 20
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+startupProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 0
+  periodSeconds: 5
+  failureThreshold: 12

@@ -1,0 +1,12 @@
+{{- if .Values.config.env }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "aws-orchestrator-agent.fullname" . }}-config
+  labels:
+    {{- include "aws-orchestrator-agent.labels" . | nindent 4 }}
+data:
+  {{- range $k, $v := .Values.config.env }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}
+{{- end }}
