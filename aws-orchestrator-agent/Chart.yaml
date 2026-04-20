@@ -1,0 +1,6 @@
+apiVersion: v2
+name: aws-orchestrator-agent
+description: A Helm chart for deploying aws-orchestrator-agent, a Python backend application.
+type: application
+version: 0.1.0
+appVersion: "0.2.0"

@@ -1,0 +1,46 @@
+{{- if .Values.ingress.enabled -}}
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ include "aws-orchestrator-agent.fullname" . }}
+  labels:
+    {{- include "aws-orchestrator-agent.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  entryPoints:
+    {{- toYaml (default (list "web" "websecure") .Values.ingress.entryPoints) | nindent 4 }}
+  routes:
+    {{- range .Values.ingress.hosts }}
+    - match: Host(`{{ .host }}`) {{- if .path }} && PathPrefix(`{{ .path }}`) {{- end }}
+      kind: Rule
+      services:
+        - name: {{ include "aws-orchestrator-agent.fullname" $ }}
+          port: {{ $.Values.service.port }}
+          {{- if $.Values.ingress.sticky }}
+          sticky:
+            cookie:
+              name: {{ include "aws-orchestrator-agent.fullname" $ }}-cookie
+          {{- end }}
+      {{- if or .middlewares $.Values.ingress.middlewares }}
+      middlewares:
+        {{- range $middleware := (default $.Values.ingress.middlewares .middlewares) }}
+        - name: {{ $middleware.name }}
+          namespace: {{ default $.Release.Namespace $middleware.namespace }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    {{- if .Values.ingress.tls.secretName }}
+    secretName: {{ .Values.ingress.tls.secretName }}
+    {{- end }}
+    {{- if .Values.ingress.tls.options }}
+    options:
+      name: {{ .Values.ingress.tls.options.name }}
+      namespace: {{ default .Release.Namespace .Values.ingress.tls.options.namespace }}
+    {{- end }}
+  {{- end }}
+{{- end }}
