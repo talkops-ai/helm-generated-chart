@@ -1,0 +1,167 @@
+# =============================================================================
+# CORE CONFIGURATION
+# =============================================================================
+
+replicaCount: 1
+
+image:
+  repository: talkopsai/k8s-autopilot
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# =============================================================================
+# SERVICE ACCOUNT
+# =============================================================================
+
+serviceAccount:
+  create: true
+  automountServiceAccountToken: true
+  annotations: {}
+  name: ""
+
+# =============================================================================
+# SECURITY CONTEXT
+# =============================================================================
+
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  readOnlyRootFilesystem: false
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+# =============================================================================
+# SERVICE
+# =============================================================================
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 10102
+  protocol: HTTP
+
+# =============================================================================
+# INGRESS
+# =============================================================================
+
+ingress:
+  enabled: true
+  entryPoints:
+    - web
+    - websecure
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: "k8s-autopilot-standard-middleware@kubernetescrd"
+  hosts:
+    - host: k8s-autopilot.talkops.ai
+      path: /
+  middlewares: []
+  sticky: false
+  tls:
+    secretName: k8s-autopilot-tls
+
+# =============================================================================
+# HEALTH PROBES
+# =============================================================================
+
+livenessProbe:
+  httpGet:
+    path: None
+    port: 10102
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: None
+    port: 10102
+  initialDelaySeconds: 20
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+startupProbe:
+  httpGet:
+    path: None
+    port: 10102
+  initialDelaySeconds: 0
+  periodSeconds: 5
+  failureThreshold: 12
+
+terminationGracePeriodSeconds: 60
+
+# =============================================================================
+# RESOURCES (production defaults)
+# =============================================================================
+
+resources:
+  requests:
+    cpu: 750m
+    memory: 1.5Gi
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+
+# =============================================================================
+# AUTOSCALING
+# =============================================================================
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 75
+
+# =============================================================================
+# POD DISRUPTION BUDGET
+# =============================================================================
+
+pdb:
+  enabled: false
+  maxUnavailable: 1
+
+# =============================================================================
+# NETWORK POLICY
+# =============================================================================
+
+networkPolicy:
+  enabled: false
+
+# =============================================================================
+# NODE SCHEDULING
+# =============================================================================
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
+podLabels: {}
+
+# =============================================================================
+# APPLICATION CONFIGURATION
+# =============================================================================
+
+config:
+  env:
+    HELM_WORKSPACE: "workspace/helm-charts"
+    KUBECONFIG: "/app/.kube/config"
+    LOG_LEVEL: "INFO"
+    MCP_SERVERS: '[{"name": "github_mcp"}, {"name": "helm_mcp_server"}]'
+
+secrets:
+  data:
+    GOOGLE_API_KEY: ""
+    GITHUB_PERSONAL_ACCESS_TOKEN: ""
+    OPENAI_API_KEY: ""
